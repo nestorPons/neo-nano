@@ -10,7 +10,7 @@ complete -c nnano -l syntax -d 'Colour lines with the grammar of the file extens
 complete -c nnano -l no-syntax -d 'Turn syntax off'
 complete -c nnano -s m -l mouse -d 'Click to place the cursor, drag to select, wheel to scroll'
 complete -c nnano -l no-mouse -d 'Turn mouse off'
-complete -c nnano -l osc52 -d 'Also send a copy to the system clipboard, capped at 64 KiB'
+complete -c nnano -l osc52 -d 'Send copies to the system clipboard with OSC 52, capped at 64 KiB'
 complete -c nnano -l no-osc52 -d 'Turn osc52 off'
 complete -c nnano -l language -x -a 'auto en zh-Hans hi es ar fr bn pt id ja' -d 'Interface language'
 complete -c nnano -s h -l help -d 'Print the options and exit'

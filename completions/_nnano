@@ -13,7 +13,7 @@ _arguments -s -S \
   '--no-syntax[Turn syntax off]' \
   '(-m --mouse)'{-m,--mouse}'[Click to place the cursor, drag to select, wheel to scroll]' \
   '--no-mouse[Turn mouse off]' \
-  '--osc52[Also send a copy to the system clipboard, capped at 64 KiB]' \
+  '--osc52[Send copies to the system clipboard with OSC 52, capped at 64 KiB]' \
   '--no-osc52[Turn osc52 off]' \
   '--language[Interface language; auto follows the locale]:language:(auto en zh-Hans hi es ar fr bn pt id ja)' \
   '*:file:_files'

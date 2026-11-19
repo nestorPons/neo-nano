@@ -55,9 +55,10 @@ the wheel scrolls without moving the cursor, and clicking the scrollbar on the
 right jumps to that part of the file (default on).
 .TP
 .BR \-\-osc52 ", " \-\-no\-osc52
-Also send a copy to the system clipboard over OSC 52, capped at 64 KiB
-(default off). The internal register always holds the text; the cap is reported
-in the status bar when it truncates.
+Send copies to the system clipboard over OSC 52, capped at 64 KiB (default on).
+The internal register always holds the text; \-\-no\-osc52 turns the copy out off
+for a terminal that ignores the sequence, and the cap is reported in the status
+bar when it truncates.
 .TP
 .BI \-\-language " LANG"
 Interface language:

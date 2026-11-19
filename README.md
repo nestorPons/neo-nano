@@ -62,7 +62,7 @@ Full reference in your language: [en](docs/en/shortcuts.md) · [es](docs/es/shor
 Every option is settable from the command line **and** from the settings overlay; neither path can drift, because both are generated from one table.
 
 ```sh
-nnano --tabsize 4 --mouse --language es --osc52
+nnano --tabsize 4 --mouse --language es --no-osc52
 ```
 
 ```toml
@@ -71,7 +71,7 @@ tab_size = 4
 case_sensitive = false
 mouse = true
 syntax = true
-osc52 = false
+osc52 = true
 language = "auto"
 ```
 

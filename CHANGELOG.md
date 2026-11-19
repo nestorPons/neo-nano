@@ -13,7 +13,11 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - A built-in grammar set covers the most common languages, so highlighting works without nano installed: html/htmx/vue/svelte/astro, js/ts/tsx/jsx/jx, php/phtml, go, css/scss/sass/less, json, xml/svg, yaml, toml, ini, dotenv, Dockerfile, ignore files, markdown, shell, python, rust, c/c++, java and sql. A grammar with the same name in a user or distro directory wins.
 - The status bar now shows `line:column/total`, adding the document's line count to the cursor position.
 - Copy reports `copied N chars` in the status bar and ends the mark, so `Ctrl+V` inserts at the cursor instead of replacing the region a still-active mark dragged along; `Ctrl+V` on an empty register says `nothing to paste`.
-- Copy on select: releasing the left mouse button after dragging over text copies the mark to the internal register and to the system clipboard (OSC 52), keeps the highlight and reports the size. It does not wait for `--osc52`; `Ctrl+C` still does.
+- Copy on select: releasing the left mouse button after dragging over text copies the mark to the internal register and to the system clipboard (OSC 52), keeps the highlight and reports the size. It bypasses the `osc52` option, so a release always reaches the clipboard.
+
+### Changed
+
+- `Ctrl+C` and `Alt+6` copy to the system clipboard out of the box: the `osc52` option now defaults to on, so a copy no longer needs `--osc52` to leave the process. The internal register is still the storage, the copy is still capped at 64 KiB, and `--no-osc52` restores the old behaviour for a terminal that ignores the sequence.
 
 ## [0.1.1] — 2026-11-09
 

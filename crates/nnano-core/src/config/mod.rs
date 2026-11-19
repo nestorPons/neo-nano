@@ -221,13 +221,15 @@ pub const OPTIONS: &[OptRow] = &[
         long: "osc52",
         short: None,
         kind: Kind::Bool,
-        default: Value::Bool(false),
-        // nano has no equivalent: this is a copy *out*, opt-in because some
-        // terminals ignore it and a slow tty can stall on a big sequence.
+        // On by default: a desktop keymap whose `^C` never reaches the system
+        // clipboard reads as broken. `--no-osc52` exists for a tty that ignores
+        // the sequence or a link too slow for 87 KiB of base64.
+        default: Value::Bool(true),
+        // nano has no equivalent: this is a copy *out*, not a register.
         nanorc: None,
         group: "Interface",
         label: "Copy out with OSC 52",
-        help: "Also send a copy to the system clipboard, capped at 64 KiB",
+        help: "Send copies to the system clipboard with OSC 52, capped at 64 KiB",
     },
     OptRow {
         id: Opt::Language,
@@ -631,10 +633,10 @@ mod tests {
     }
 
     #[test]
-    fn copying_out_is_opt_in_and_has_no_nanorc_directive() {
-        // nano has no equivalent, so the nanorc reader must not claim one, and the
-        // default is off: a copy never stalls a slow tty unless asked to.
-        assert_eq!(row(Opt::Osc52).default, Value::Bool(false));
+    fn copying_out_is_on_by_default_and_has_no_nanorc_directive() {
+        // nano has no equivalent, so the nanorc reader must not claim one. The
+        // default is on: `^C` reaches the system clipboard without `--osc52`.
+        assert_eq!(row(Opt::Osc52).default, Value::Bool(true));
         assert_eq!(row(Opt::Osc52).nanorc, None);
         assert_eq!(row(Opt::Osc52).kind, Kind::Bool);
     }

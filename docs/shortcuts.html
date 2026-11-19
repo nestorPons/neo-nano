@@ -196,7 +196,7 @@
         <li data-i18n><kbd>Ctrl+R</kbd> re-reads this buffer's file from disk and replaces the text; the undo history of the old text is dropped. With unsaved changes it asks once (<kbd>Ctrl+R</kbd> again reloads, <kbd>Ctrl+S</kbd> saves).</li>
         <li data-i18n><kbd>Alt+I</kbd> asks for a file and inserts its text at the cursor as one undo step; <kbd>Tab</kbd> completes the path. The buffer keeps its own name and encoding.</li>
         <li data-i18n>While a buffer has unsaved changes, nnano writes a recovery snapshot 2 s after the last edit under <code>$XDG_STATE_HOME/nnano/recovery/</code>. A crash or a killed SSH session is restored automatically on the next start (<code>recovered unsaved changes for …</code>); saving or a clean exit deletes it.</li>
-        <li data-i18n><kbd>Ctrl+C</kbd> and <kbd>Alt+6</kbd> always copy into the internal register. Enable the <code>osc52</code> option (<code>--osc52</code>) to also send the copy to the system clipboard, capped at 64 KiB; truncation is reported in the status bar. The status bar reports the copied size, and <kbd>Ctrl+V</kbd> on an empty register says so.</li>
+        <li data-i18n><kbd>Ctrl+C</kbd> and <kbd>Alt+6</kbd> copy into the internal register and out to the system clipboard (OSC 52, capped at 64 KiB); truncation is reported in the status bar. <code>--no-osc52</code> turns the clipboard copy out off for a terminal that ignores it. The status bar reports the copied size, and <kbd>Ctrl+V</kbd> on an empty register says so.</li>
         <li data-i18n><kbd>Ctrl+J</kbd> re-wraps the paragraph around the cursor (or the marked lines) to the width of the text area, keeping the first line's indent. It is one undo step.</li>
       </ul>
     </section>

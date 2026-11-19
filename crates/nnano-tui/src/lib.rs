@@ -369,7 +369,8 @@ impl App {
                 let width = self.body_width();
                 self.editor_mut().justify(width);
             }
-            // Copy is the one edit that may leave the process: OSC 52 is opt-in.
+            // Copy is the one edit that may leave the process: OSC 52 is on by
+            // default and can be turned off with `--no-osc52`.
             Action::Copy => {
                 self.editor_mut().apply(Action::Copy);
                 let copied = self.editor().register().chars().count().to_string();
@@ -1098,8 +1099,8 @@ impl App {
     }
 
     /// The OSC 52 sequence for the current register, when the `osc52` option is on
-    /// and there is something to send. Split out from the write so the decision is
-    /// testable without a terminal.
+    /// (the default) and there is something to send. Split out from the write so
+    /// the decision is testable without a terminal.
     fn clipboard_sequence(&self, force: bool) -> Option<(String, bool)> {
         if !force && !self.config.bool(Opt::Osc52) {
             return None;
@@ -1112,8 +1113,8 @@ impl App {
     }
 
     /// Send the freshly copied register to the terminal's clipboard when the
-    /// `osc52` option is on, or unconditionally when `force` is set (mouse
-    /// copy-on-select). Truncation is reported, never silent.
+    /// `osc52` option is on (the default), or unconditionally when `force` is set
+    /// (mouse copy-on-select). Truncation is reported, never silent.
     fn copy_out(&mut self, force: bool) {
         let Some((sequence, truncated)) = self.clipboard_sequence(force) else {
             return;
@@ -1127,8 +1128,9 @@ impl App {
     }
 
     /// Mouse release: copy the mark to the internal register and out to the
-    /// terminal, keeping the highlight. Selecting text is the request, so the
-    /// `osc52` option does not gate this one; `^C` still respects it.
+    /// terminal, keeping the highlight. Selecting text is the request, so this
+    /// one does not consult the `osc52` option; `^C` follows the option, which is
+    /// on unless the user turned it off.
     fn copy_marked_out(&mut self) {
         let Some(chars) = self.editor_mut().copy_marked() else {
             return;
@@ -3062,22 +3064,27 @@ mod tests {
     }
 
     #[test]
-    fn copying_out_is_off_until_the_option_is_on() {
+    fn copying_out_is_on_by_default_and_can_be_turned_off() {
         let mut app = App::from_text("s.txt", "uno\n");
         app.apply(Action::Copy);
-        assert!(
-            app.clipboard_sequence(false).is_none(),
-            "OSC 52 is opt-in, and off by default"
-        );
-
-        app.apply_config(config(&[(Opt::Osc52, Value::Bool(true))]));
-        app.apply(Action::Copy);
-        let (sequence, truncated) = app.clipboard_sequence(false).unwrap();
+        let (sequence, truncated) = app
+            .clipboard_sequence(false)
+            .expect("OSC 52 is on by default: `^C` reaches the system clipboard");
         assert!(sequence.starts_with("\x1b]52;c;"), "{sequence:?}");
         assert!(!truncated);
 
+        app.apply_config(config(&[(Opt::Osc52, Value::Bool(false))]));
+        app.apply(Action::Copy);
+        assert!(
+            app.clipboard_sequence(false).is_none(),
+            "`--no-osc52` turns the copy out off"
+        );
+        assert!(
+            app.clipboard_sequence(true).is_some(),
+            "the mouse copy-on-select still forces it"
+        );
+
         let mut empty = App::from_text("s.txt", "");
-        empty.apply_config(config(&[(Opt::Osc52, Value::Bool(true))]));
         empty.apply(Action::Copy);
         assert!(empty.clipboard_sequence(false).is_none(), "nothing to send");
     }

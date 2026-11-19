@@ -1,9 +1,11 @@
-//! Copying out to the system clipboard with OSC 52 (opt-in, capped).
+//! Copying out to the system clipboard with OSC 52 (on by default, capped).
 //!
 //! The internal register is always the storage; OSC 52 is a *copy out* that works
-//! over SSH with no X server. It is off by default because some terminals ignore
-//! it and a slow tty can stall on a big sequence, so a copy is capped at
-//! [`OSC52_LIMIT`] bytes and truncation is reported instead of blocking.
+//! over SSH with no X server. It is on by default because a desktop-style `^C`
+//! that never reaches the clipboard reads as broken; a terminal that ignores the
+//! sequence is harmless, and `--no-osc52` turns it off for a link too slow to
+//! carry 87 KiB of base64. A copy is capped at [`OSC52_LIMIT`] bytes and
+//! truncation is reported instead of blocking.
 //!
 //! Base64 is written here rather than pulled in: it is 20 lines and one less
 //! dependency against the binary-size budget.

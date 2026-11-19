@@ -149,8 +149,8 @@ pub struct Editor {
     selection: Option<Selection>,
     /// Whether the next mark is rectangular.
     block_mode: bool,
-    /// Internal clipboard. Always available; OSC 52 is an opt-in copy *out*, not
-    /// the storage.
+    /// Internal clipboard. Always available; OSC 52 is a copy *out* to the
+    /// terminal, not the storage.
     register: String,
     /// Undo/redo stacks and their grouping clock.
     history: History,
