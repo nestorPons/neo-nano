@@ -23,6 +23,7 @@ use std::time::{Duration, Instant};
 use crossterm::event::{self, Event, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use nnano_core::buffer::{DEFAULT_TAB_WIDTH, Encoding, Selection, encoding};
 use nnano_core::config::{self, Config, Opt};
+use nnano_core::csv::{self, Delimiter};
 use nnano_core::editor::{Action, Editor};
 use nnano_core::search::{Direction, Search};
 use nnano_core::syntax::{self, Span as SyntaxSpan, SyntaxSet};
@@ -50,6 +51,8 @@ pub struct Document {
     encoding: Encoding,
     /// Grammar selected by the file name, from the loaded set.
     grammar: Option<String>,
+    /// Table view for `.csv`/`.tsv`/`.tab`/`.psv`; `None` means "use the grammar".
+    delimiter: Option<Delimiter>,
     editor: Editor,
     viewport: Viewport,
 }
@@ -64,16 +67,37 @@ impl Document {
             path: None,
             encoding: Encoding::Utf8,
             grammar: None,
+            delimiter: csv::for_name(name),
             editor: Editor::new(),
             viewport: Viewport::default(),
         }
     }
 
     fn from_text(name: &str, text: &str) -> Self {
-        Self {
+        let mut document = Self {
             editor: Editor::from_text(text),
             ..Self::empty(name)
+        };
+        document.resolve_table();
+        document
+    }
+
+    /// Pick the table delimiter from the file name and the first non-empty line,
+    /// so a `.csv` written with `;` still reads as columns. Only a handful of
+    /// lines are read, and only on open, save-as, reload and recovery — never per
+    /// frame. The name decides whether the buffer is a table at all.
+    fn resolve_table(&mut self) {
+        if csv::for_name(&self.file).is_none() {
+            self.delimiter = None;
+            return;
         }
+        let buffer = self.editor.buffer();
+        let last = buffer.line_count().min(32);
+        let sample = (0..last)
+            .map(|line| buffer.line_text(line))
+            .find(|line| !line.trim().is_empty())
+            .unwrap_or_default();
+        self.delimiter = csv::detect(&self.file, &sample);
     }
 
     /// Decode already-read bytes. Detection only: Latin-1 loads with a warning,
@@ -247,10 +271,19 @@ impl App {
     }
 
     /// Spans for one line of the active buffer, or nothing when highlighting is
-    /// off, the buffer has no grammar, or the line is beyond the cost cap.
-    pub(crate) fn syntax_spans(&self, line: usize) -> Vec<SyntaxSpan> {
+    /// off, the buffer has no view, or the line is beyond the cost cap. A table
+    /// (`.csv` and friends) gets one colour per column; everything else goes
+    /// through its grammar.
+    pub(crate) fn highlight_spans(&self, line: usize) -> Vec<SyntaxSpan> {
         if !self.syntax_enabled {
             return Vec::new();
+        }
+        if self.editor().buffer().line_len(line) > syntax::MAX_LINE {
+            return Vec::new();
+        }
+        let text = self.editor().buffer().line_text(line);
+        if let Some(delimiter) = self.document().delimiter {
+            return csv::spans(&text, delimiter.char(), syntax::MAX_LINE);
         }
         let Some(grammar) = self
             .document()
@@ -260,10 +293,6 @@ impl App {
         else {
             return Vec::new();
         };
-        if self.editor().buffer().line_len(line) > syntax::MAX_LINE {
-            return Vec::new();
-        }
-        let text = self.editor().buffer().line_text(line);
         grammar.highlight(&text, syntax::MAX_LINE)
     }
 
@@ -821,6 +850,9 @@ impl App {
         let encoding = self.document().encoding;
         file::write_in_place(&path, self.editor().buffer(), encoding)?;
         self.editor_mut().mark_saved();
+        // A new table had no first line when it was opened; now it does, and the
+        // bytes are on disk, so the separator can be re-read from what was saved.
+        self.document_mut().resolve_table();
         self.forget_recovery(&path);
         Ok(path)
     }
@@ -844,6 +876,9 @@ impl App {
         document.path = Some(path.to_path_buf());
         document.file = name;
         document.grammar = grammar;
+        // The CSV view follows the extension, and the first line may have just
+        // been rewritten: re-read both from the new name and text.
+        document.resolve_table();
         document.editor.mark_saved();
         if let Some(old) = old.filter(|old| old != path) {
             self.forget_recovery(&old);
@@ -948,6 +983,8 @@ impl App {
         let document = self.document_mut();
         document.encoding = loaded.encoding;
         document.editor.load(&loaded.text);
+        // Another program may have swapped the separator; the columns follow.
+        document.resolve_table();
         self.forget_recovery(&path);
         self.inform(tf(self.lang(), "reloaded {}", &[&name]));
     }
@@ -1231,6 +1268,7 @@ impl App {
         document.editor.set_dirty(true);
         document.encoding = snapshot.encoding;
         document.viewport = Viewport::default();
+        document.resolve_table();
         let path = path.display().to_string();
         self.inform(tf(
             self.lang(),
@@ -2379,24 +2417,24 @@ mod tests {
     fn the_grammar_follows_the_file_name() {
         let mut app = App::from_text("main.rs", "fn 42");
         app.apply_syntax(syntax_set());
-        let spans = app.syntax_spans(0);
+        let spans = app.highlight_spans(0);
         assert_eq!(spans.len(), 2, "{spans:?}");
 
         let mut other = App::from_text("notes.txt", "fn 42");
         other.apply_syntax(syntax_set());
-        assert!(other.syntax_spans(0).is_empty(), "no grammar for .txt");
+        assert!(other.highlight_spans(0).is_empty(), "no grammar for .txt");
     }
 
     #[test]
     fn m_y_turns_highlighting_off_for_the_session() {
         let mut app = App::from_text("main.rs", "fn 42");
         app.apply_syntax(syntax_set());
-        assert!(!app.syntax_spans(0).is_empty());
+        assert!(!app.highlight_spans(0).is_empty());
         app.apply(Action::ToggleSyntax);
-        assert!(app.syntax_spans(0).is_empty());
+        assert!(app.highlight_spans(0).is_empty());
         assert!(app.message().unwrap().contains("off"));
         app.apply(Action::ToggleSyntax);
-        assert!(!app.syntax_spans(0).is_empty());
+        assert!(!app.highlight_spans(0).is_empty());
     }
 
     #[test]
@@ -2404,7 +2442,82 @@ mod tests {
         let mut app = App::from_text("main.rs", "fn 42");
         app.apply_syntax(syntax_set());
         app.apply_config(config(&[(Opt::Syntax, Value::Bool(false))]));
-        assert!(app.syntax_spans(0).is_empty());
+        assert!(app.highlight_spans(0).is_empty());
+    }
+
+    #[test]
+    fn a_csv_buffer_colours_its_columns_without_a_grammar() {
+        // The table view does not need the syntax set: the extension is enough.
+        let mut app = App::from_text("data.csv", "id,nombre,nota\n1,\"ada, la grande\",hola\n");
+        let spans = app.highlight_spans(0);
+        assert_eq!(spans.len(), 3, "{spans:?}");
+        let colours: Vec<_> = spans
+            .iter()
+            .filter_map(|span| span.style.foreground)
+            .collect();
+        assert_eq!(colours, nnano_core::csv::PALETTE[..3].to_vec());
+
+        // A quoted separator is text, not a new column: the field spans `2..18`.
+        let quoted = app.highlight_spans(1);
+        assert_eq!(quoted.len(), 3, "{quoted:?}");
+        assert_eq!((quoted[1].start, quoted[1].end), (2, 18), "{quoted:?}");
+
+        // `M-Y` still owns every colour in the session.
+        app.apply(Action::ToggleSyntax);
+        assert!(app.highlight_spans(0).is_empty());
+    }
+
+    #[test]
+    fn a_tsv_and_a_semicolon_csv_pick_their_own_delimiter() {
+        let tsv = App::from_text("data.tsv", "a\tb\tc\n");
+        assert_eq!(tsv.highlight_spans(0).len(), 3);
+
+        let semicolons = App::from_text("datos.csv", "a;b;c\n");
+        assert_eq!(semicolons.highlight_spans(0).len(), 3);
+
+        // A plain text file stays a text file even when it looks like a table.
+        let notes = App::from_text("notas.txt", "a,b,c\n");
+        assert!(notes.highlight_spans(0).is_empty());
+    }
+
+    #[test]
+    fn saving_a_new_csv_re_reads_the_separator_from_the_first_line() {
+        let dir = scratch_dir("csv-save");
+        let path = dir.join("datos.csv");
+        std::fs::write(&path, "").unwrap();
+        let mut app = App::open(Some(path.display().to_string())).unwrap();
+        assert!(app.highlight_spans(0).is_empty(), "empty table");
+
+        app.apply(Action::PasteText("a;b;c\n".to_string()));
+        assert_eq!(
+            app.highlight_spans(0).len(),
+            1,
+            "the buffer still holds the comma default until it is saved"
+        );
+
+        app.apply(Action::Save);
+        assert_eq!(
+            app.highlight_spans(0).len(),
+            3,
+            "the saved first line says semicolon"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn saving_with_a_new_extension_switches_the_csv_view_on_and_off() {
+        let dir = scratch_dir("csv-view");
+        let csv = dir.join("datos.csv");
+        let mut app = App::from_text("notas.txt", "a;b;c\n");
+        assert!(app.highlight_spans(0).is_empty());
+
+        app.save_as(&csv.display().to_string());
+        assert_eq!(app.highlight_spans(0).len(), 3, "the new name is a table");
+
+        let txt = dir.join("notas.txt");
+        app.save_as(&txt.display().to_string());
+        assert!(app.highlight_spans(0).is_empty(), "back to plain text");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     fn open_replace(app: &mut App, search: &str, replacement: &str) {
@@ -2692,10 +2805,13 @@ mod tests {
         let path = dir.join("programa.rs");
         let mut app = App::from_text("notes.txt", "fn x\n");
         app.apply_syntax(syntax_set());
-        assert!(app.syntax_spans(0).is_empty(), "no rust grammar for .txt");
+        assert!(
+            app.highlight_spans(0).is_empty(),
+            "no rust grammar for .txt"
+        );
 
         app.save_as(&path.display().to_string());
-        assert!(!app.syntax_spans(0).is_empty(), "the new name is a .rs");
+        assert!(!app.highlight_spans(0).is_empty(), "the new name is a .rs");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

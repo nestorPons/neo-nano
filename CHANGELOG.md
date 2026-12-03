@@ -14,6 +14,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - The status bar now shows `line:column/total`, adding the document's line count to the cursor position.
 - Copy reports `copied N chars` in the status bar and ends the mark, so `Ctrl+V` inserts at the cursor instead of replacing the region a still-active mark dragged along; `Ctrl+V` on an empty register says `nothing to paste`.
 - Copy on select: releasing the left mouse button after dragging over text copies the mark to the internal register and to the system clipboard (OSC 52), keeps the highlight and reports the size. It bypasses the `osc52` option, so a release always reaches the clipboard.
+- CSV view: `.csv`, `.tsv`, `.tab` and `.psv` files show one colour per column, in the spirit of VS Code's Rainbow CSV. Quotes are respected (a separator inside `"…"` is text), a `.csv` full of `;` or tabs is detected on its first non-empty line, and `Alt+Y` (`M-Y`) still turns the colours off with the rest of the highlighting.
 
 ### Changed
 

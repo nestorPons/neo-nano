@@ -213,7 +213,7 @@ fn draw_scrollbar(frame: &mut Frame, area: Rect, app: &App) {
 /// Colour the highlighted spans of one line. Only viewport lines reach here, and a
 /// line longer than the core cap yields no spans at all.
 fn draw_syntax(frame: &mut Frame, area: Rect, app: &App, line: usize, row: u16) {
-    let spans = app.syntax_spans(line);
+    let spans = app.highlight_spans(line);
     if spans.is_empty() {
         return;
     }
@@ -506,6 +506,28 @@ mod tests {
         assert_eq!(buffer[(0, 0)].fg, ratatui::style::Color::Red);
         assert_eq!(buffer[(1, 0)].fg, ratatui::style::Color::Red);
         assert_eq!(buffer[(3, 0)].fg, ratatui::style::Color::Reset);
+    }
+
+    #[test]
+    fn csv_columns_reach_the_cells_and_the_separators_stay_plain() {
+        let app = App::from_text("datos.csv", "a,b,c\n");
+        let terminal = render(&app);
+        let buffer = terminal.backend().buffer();
+        let first = buffer[(0, 0)].fg;
+        let second = buffer[(2, 0)].fg;
+        let third = buffer[(4, 0)].fg;
+        assert_ne!(
+            first,
+            ratatui::style::Color::Reset,
+            "first column is coloured"
+        );
+        assert_ne!(first, second, "neighbouring columns differ");
+        assert_ne!(second, third, "neighbouring columns differ");
+        assert_eq!(
+            buffer[(1, 0)].fg,
+            ratatui::style::Color::Reset,
+            "the comma is not part of a column"
+        );
     }
 
     #[test]
