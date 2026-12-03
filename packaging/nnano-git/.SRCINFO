@@ -1,6 +1,6 @@
 pkgbase = nnano-git
 	pkgdesc = A modern, nano-compatible terminal text editor (git)
-	pkgver = 0.1.0
+	pkgver = 0.1.2
 	pkgrel = 1
 	url = https://github.com/nestorPons/neo-nano
 	arch = x86_64

@@ -1,6 +1,6 @@
 pkgbase = nnano
 	pkgdesc = A modern, nano-compatible terminal text editor
-	pkgver = 0.1.1
+	pkgver = 0.1.2
 	pkgrel = 1
 	url = https://github.com/nestorPons/neo-nano
 	arch = x86_64
@@ -10,7 +10,7 @@ pkgbase = nnano
 	depends = gcc-libs
 	provides = nnano
 	conflicts = nnano-git
-	source = nnano-0.1.1.tar.gz::https://github.com/nestorPons/neo-nano/archive/refs/tags/v0.1.1.tar.gz
-	sha256sums = 074ca6c94d2060d1eabbc7231494430e5bf4e44f85a9ef33f763fa0522c62ae0
+	source = nnano-0.1.2.tar.gz::https://github.com/nestorPons/neo-nano/archive/refs/tags/v0.1.2.tar.gz
+	sha256sums = ff84d2dc4f0cbee1f5c712a4f473c638b946289b576db158d130501ed9aa2eda
 
 pkgname = nnano
