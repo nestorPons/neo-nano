@@ -5,7 +5,7 @@ carries the recipes, the server never sees them.
 
 | Directory | Package | Source |
 |---|---|---|
-| `nnano/` | `nnano` (stable) | the `v0.1.1` tag tarball, checksummed |
+| `nnano/` | `nnano` (stable) | the `v0.1.2` tag tarball, checksummed |
 | `nnano-git/` | `nnano-git` | `main`, `pkgver()` from the commit count |
 
 Both run the test suite in `check()`, strip `$srcdir` out of the binary with
@@ -38,7 +38,7 @@ Optional lint, before pushing:
 
 ```sh
 namcap PKGBUILD
-namcap nnano-0.1.1-1-x86_64.pkg.tar.xz
+namcap nnano-0.1.2-1-x86_64.pkg.tar.xz
 ```
 
 ## Publish to the AUR
@@ -74,7 +74,7 @@ git clone ssh://aur@aur.archlinux.org/nnano.git
 cd nnano
 cp ~/Proyectos/neo-nano/packaging/nnano/{PKGBUILD,.SRCINFO} .
 git add PKGBUILD .SRCINFO
-git commit -m "Initial import: nnano 0.1.1-1"
+git commit -m "Initial import: nnano 0.1.2-1"
 git push
 ```
 

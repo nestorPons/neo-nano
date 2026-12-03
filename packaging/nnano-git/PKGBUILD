@@ -1,9 +1,8 @@
 # Maintainer: Nestor Pons <nestorpons@gmail.com>
 #
-# Tracks main. A stable `nnano` package (release tarball, checksummed) follows
-# the first tagged release; see ../README.md for the two-line change.
+# Tracks main: rebuilds pick every commit, so `pkgver()` counts them.
 pkgname=nnano-git
-pkgver=0.1.0
+pkgver=0.1.2
 pkgrel=1
 pkgdesc="A modern, nano-compatible terminal text editor (git)"
 arch=('x86_64' 'aarch64')

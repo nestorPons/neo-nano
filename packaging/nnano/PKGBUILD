@@ -2,7 +2,7 @@
 #
 # Stable release, built from the GitHub tag tarball. `nnano-git` tracks main.
 pkgname=nnano
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc="A modern, nano-compatible terminal text editor"
 arch=('x86_64' 'aarch64')

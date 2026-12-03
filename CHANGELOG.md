@@ -4,6 +4,8 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.2] — 2026-12-03
+
 ### Added
 
 - Project website at <https://nestorpons.github.io/neo-nano/>: a dependency-free terminal-retro page in English (what it is, screenshot, install paths, full key reference, author) published from `docs/` on `main` with GitHub Pages — no build step and no GitHub Actions. A selector translates it in place to the app's ten languages with the browser's Google Translator API, right-to-left for Arabic.
@@ -49,5 +51,6 @@ First release. A nano-compatible terminal editor with a desktop-first keymap.
 - No plugins, LSP or split view, by design.
 - `Ctrl+S`, `Ctrl+Q`, `Ctrl+C` and `Ctrl+Z` need a terminal without flow control and with `ISIG` disabled; nnano sets both up itself.
 
+[0.1.2]: https://github.com/nestorPons/neo-nano/releases/tag/v0.1.2
 [0.1.1]: https://github.com/nestorPons/neo-nano/releases/tag/v0.1.1
 [0.1.0]: https://github.com/nestorPons/neo-nano/releases/tag/v0.1.0
